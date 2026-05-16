@@ -7,14 +7,21 @@
 body { text-align:center; font-family:sans-serif; }
 video, canvas { width:320px; }
 </style>
-
+#scoreBox{
+  margin-top:20px;
+  padding:15px;
+  background:#f3f3f3;
+  border-radius:15px;
+  text-align:center;
+  font-size:22px;
+}
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 </head>
 
 <body>
 
-<h1>🏥 Rehab AI Ultimate</h1>
+<h1>🏥 Motion lab</h1>
 
 <p>부위</p>
 <select id="part"></select>
@@ -144,6 +151,68 @@ pose.onResults(results=>{
 });
 
 </script>
+function evaluatePosture(shoulderDiff, waistDiff, kneeAngle, bodyBalance){
+setInterval(()=>{
 
+    // 예시값
+    let shoulderDiff = Math.random()*10;
+    let waistDiff = Math.random()*10;
+    let kneeAngle = 80 + Math.random()*40;
+    let bodyBalance = Math.random()*10;
+
+    evaluatePosture(
+        shoulderDiff,
+        waistDiff,
+        kneeAngle,
+        bodyBalance
+    );
+
+},1000);
+    let score = 100;
+
+    // 어깨 균형
+    score -= shoulderDiff * 2;
+
+    // 허리 기울기
+    score -= waistDiff * 2;
+
+    // 무릎 각도
+    if(kneeAngle < 70 || kneeAngle > 120){
+        score -= 20;
+    }
+
+    // 몸 흔들림
+    score -= bodyBalance * 3;
+
+    // 최소값 제한
+    if(score < 0){
+        score = 0;
+    }
+
+    // 피드백 판정
+    let feedback = "";
+
+    if(score >= 80){
+        feedback = "좋음 😄";
+    }
+    else if(score >= 50){
+        feedback = "보통 😐";
+    }
+    else{
+        feedback = "나쁨 😥";
+    }
+
+    // 화면 출력
+    document.getElementById("scoreText").innerText = 
+        "정확도: " + score + "%";
+
+    document.getElementById("feedbackText").innerText =
+        feedback;
+}
 </body>
+  <div id="scoreBox">
+  <h2>자세 분석 결과</h2>
+  <p id="scoreText">정확도: 0%</p>
+  <p id="feedbackText">대기중...</p>
+</div>
 </html>
