@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Rehab AI Ultimate</title>
+<style>
+body { text-align:center; font-family:sans-serif; }
+video, canvas { width:320px; }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+</head>
+
+<body>
+
+<h1>🏥 Rehab AI Ultimate</h1>
+
+<p>부위</p>
+<select id="part"></select>
+
+<p>통증 느낌</p>
+<select id="feel">
+  <option>뻐근함</option>
+  <option>찌름</option>
+  <option>당김</option>
+</select>
+
+<p>언제 발생</p>
+<select id="when">
+  <option>움직일 때</option>
+  <option>가만히</option>
+  <option>특정 동작</option>
+</select>
+
+<button onclick="recommend()">운동 추천</button>
+
+<h2 id="exerciseName"></h2>
+
+<hr>
+
+<video id="video" autoplay></video>
+<canvas id="canvas"></canvas>
+<br>
+<button onclick="startCamera()">카메라 시작</button>
+
+<h2 id="aiFeedback"></h2>
+
+<script>
+
+const rehabData = {
+  "목":"턱 당기기","어깨":"외회전 운동","허리":"버드독","무릎":"스쿼트",
+  "발목":"균형 훈련","손목":"신경 글라이딩","고관절":"클램쉘","코어":"플랭크"
+};
+
+const partSelect = document.getElementById("part");
+Object.keys(rehabData).forEach(p=>{
+  let o = document.createElement("option");
+  o.text = p;
+  partSelect.add(o);
+});
+
+let currentExercise = "";
+
+function recommend(){
+  let part = document.getElementById("part").value;
+  let feel = document.getElementById("feel").value;
+  let when = document.getElementById("when").value;
+
+  currentExercise = rehabData[part];
+
+  document.getElementById("exerciseName").innerText =
+    `추천 운동: ${currentExercise} (${feel}, ${when})`;
+}
+
+let video = document.getElementById("video");
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+
+function startCamera(){
+  const camera = new Camera(video,{
+    onFrame: async()=>{ await pose.send({image:video}); },
+    width:320,height:320
+  });
+  camera.start();
+}
+
+const pose = new Pose({
+  locateFile:(file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+});
+
+pose.setOptions({
+  modelComplexity:0,
+  smoothLandmarks:true,
+  minDetectionConfidence:0.5,
+  minTrackingConfidence:0.5
+});
+
+pose.onResults(results=>{
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(results.image,0,0,canvas.width,canvas.height);
+
+  if(!results.poseLandmarks) return;
+
+  let lm = results.poseLandmarks;
+  let feedback = "";
+
+  // 🔥 자세 분석 + 피드백 강화
+  if(currentExercise.includes("스쿼트")){
+    let hip = lm[23].y;
+    let knee = lm[25].y;
+
+    if(knee < hip){
+      feedback = "👍 깊이 충분 + 자세 안정";
+    } else {
+      feedback = "⬇️ 더 내려가세요 + 허리 세우세요";
+    }
+  }
+  else if(currentExercise.includes("플랭크")){
+    let shoulder = lm[11].y;
+    let hip = lm[23].y;
+
+    if(Math.abs(shoulder - hip) < 0.1){
+      feedback = "🔥 허리 일직선 유지 잘됨";
+    } else {
+      feedback = "⚠️ 허리 꺾임 → 복부 힘 주세요";
+    }
+  }
+  else if(currentExercise.includes("버드독")){
+    feedback = "👉 허리 흔들리지 않게 유지";
+  }
+  else if(currentExercise.includes("클램쉘")){
+    feedback = "👉 골반 고정 + 천천히 열기";
+  }
+  else if(currentExercise.includes("턱")){
+    feedback = "👉 턱 살짝 당기고 목 길게";
+  }
+  else{
+    feedback = "👉 천천히 정확한 자세 유지";
+  }
+
+  document.getElementById("aiFeedback").innerText = feedback;
+});
+
+</script>
+
+</body>
+</html>
